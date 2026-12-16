@@ -15,8 +15,8 @@
 2. В `/etc/zabbix/zabbix_agentd.conf` указать адрес сервера:
 
    ```ini
-   Server=10.10.20.10
-   ServerActive=10.10.20.10
+   Server=<ZABBIX_SERVER_IP>
+   ServerActive=<ZABBIX_SERVER_IP>
    Hostname=srv-new-01
    ```
 
@@ -78,14 +78,15 @@
 set -euo pipefail
 
 BACKUP_DIR=/backup/zabbix
+RETENTION_DAYS=<RETENTION_DAYS>
 mkdir -p "$BACKUP_DIR"
 STAMP=$(date +%F)
 
 pg_dump -U zabbix -h 127.0.0.1 zabbix \
   | gzip -9 > "$BACKUP_DIR/zabbix-$STAMP.sql.gz"
 
-# ротация: 14 дней
-find "$BACKUP_DIR" -name 'zabbix-*.sql.gz' -mtime +14 -delete
+# ротация по согласованному сроку хранения
+find "$BACKUP_DIR" -name 'zabbix-*.sql.gz' -mtime +"$RETENTION_DAYS" -delete
 ```
 
 Пароль не хранится в скрипте — используется `~/.pgpass` с правами `600`
@@ -94,13 +95,13 @@ find "$BACKUP_DIR" -name 'zabbix-*.sql.gz' -mtime +14 -delete
 Расписание:
 
 ```cron
-15 2 * * * /etc/zabbix/backup-db.sh >> /var/log/zabbix-backup.log 2>&1
+@daily /etc/zabbix/backup-db.sh >> /var/log/zabbix-backup.log 2>&1
 ```
 
 Восстановление (на тестовой ВМ, не на рабочей):
 
 ```bash
-gunzip -c /backup/zabbix/zabbix-2026-01-01.sql.gz | psql -U zabbix -d zabbix
+gunzip -c /backup/zabbix/zabbix-<DATE>.sql.gz | psql -U zabbix -d zabbix
 ```
 
 Проверка: раз в квартал поднять копию на тестовой ВМ и убедиться, что
@@ -110,7 +111,7 @@ gunzip -c /backup/zabbix/zabbix-2026-01-01.sql.gz | psql -U zabbix -d zabbix
 ## Обновление Zabbix
 
 1. Снять бэкап БД и конфигов.
-2. Прочитать release notes целевой версии (7.0 → 7.0 — патч-релиз).
+2. Прочитать release notes целевой версии (обновление в пределах LTS-ветки).
 3. Остановить сервер и веб-интерфейс.
 4. Обновить пакеты, при необходимости — фронтенд.
 5. Запустить, проверить: узлы зелёные, данные идут, проблемы отображаются.

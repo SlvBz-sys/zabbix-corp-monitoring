@@ -2,7 +2,7 @@
 """Сбор сводной статистики Zabbix через API. Только чтение.
 
 Пример:
-    ZBX_URL=http://10.10.20.10 ZBX_USER=Admin ZBX_PASS=... python3 scripts/collect-stats.py
+    ZBX_URL=http://<zabbix-host>:8081 ZBX_USER=Admin ZBX_PASS=... python3 scripts/collect-stats.py
 """
 
 import json
